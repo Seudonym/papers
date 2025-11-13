@@ -80,7 +80,7 @@ def render_rays(
     view_directions = view_directions[..., None, :].expand(points.shape)
 
     inputs = torch.cat([points, view_directions], dim=-1)
-    raw = batchify(model, 1)(inputs)
+    raw = batchify(model, 64)(inputs)
 
     sigma_a = raw[..., 0]  # shape: [batch_size, n_samples]
     rgb = raw[..., 1:]  # shape: [batch_size, n_samples, 3]
@@ -220,7 +220,16 @@ def train(images: np.ndarray, poses: np.ndarray, focal_length: float):
         image = images[idx]
         pose = poses[idx]
 
-        ray_origins, ray_directions = get_rays(H, W, focal_length, pose)
+        ray_origins_all, ray_directions_all = get_rays(H, W, focal_length, pose)
+        #
+        # SAMPLE ONLY A FEW RAYS
+        num_rays = 512  # try 128–1024 depending on GPU
+        indices = torch.randint(0, H * W, (num_rays,), device=device)
+
+        ray_origins = ray_origins_all[indices]
+        ray_directions = ray_directions_all[indices]
+
+        target_rgb = image.view(-1, 3)[indices]
 
         optimizer.zero_grad()
 
@@ -232,9 +241,9 @@ def train(images: np.ndarray, poses: np.ndarray, focal_length: float):
             far=6.0,
             num_samples=num_samples,
         )
-        rgb_map = rgb_map.view(H, W, 3)
+        # rgb_map = rgb_map.view(H, W, 3)
 
-        loss = criterion(rgb_map, image)
+        loss = criterion(rgb_map, target_rgb)
 
         loss.backward()
         optimizer.step()
