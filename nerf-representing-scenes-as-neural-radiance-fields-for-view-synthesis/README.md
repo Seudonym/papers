@@ -24,4 +24,5 @@ This project uses `uv` for dependency management.
     ```
 
 ## Demo
-![demo video](./video.mp4)
+https://github.com/user-attachments/assets/a9859b22-45d8-491d-a96a-9a116cf3669e
+
